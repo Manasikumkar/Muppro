@@ -1,26 +1,82 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-cream: #f5efe6;
+  --bg-ivory: #fbf8f3;
+  --bg-forest: #123321;
+  --bg-forest-deep: #0b2115;
+  --bg-olive: #3a5e32;
+  --bg-sage: #d9e4d3;
+  --accent-clay: #b85622;
+  --accent-sage: #6f886b;
+  --ink-primary: #14261c;
+  --ink-secondary: #46574c;
+  --ink-muted: #6c7c70;
+  --border-hairline: rgba(20, 38, 28, 0.12);
+  --border-light: rgba(251, 248, 243, 0.16);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cream: var(--bg-cream);
+  --color-ivory: var(--bg-ivory);
+  --color-forest: var(--bg-forest);
+  --color-forest-deep: var(--bg-forest-deep);
+  --color-olive: var(--bg-olive);
+  --color-sage: var(--bg-sage);
+  --color-clay: var(--accent-clay);
+  --color-sage-muted: var(--accent-sage);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle paper-linen texture overlay for editorial sections */
+.paper-grain {
+  background-image: radial-gradient(rgba(23, 36, 28, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Accessible focus ring matching natural palette */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #9e6b4b;
+  outline-offset: 3px;
+}
+
+/* Custom hairline scrollbars for horizontal & lightbox views */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #efe9de;
+}
+::-webkit-scrollbar-thumb {
+  background: #8fa189;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3d523a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
