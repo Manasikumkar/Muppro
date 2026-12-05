@@ -7,6 +7,8 @@ import {
   ArrowUpRight,
   CalendarHeart,
   ChevronDown,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { getGsap } from "@/lib/gsap";
@@ -15,6 +17,10 @@ import {
   RETREAT_IMAGES,
   buildWhatsAppUrl,
 } from "@/data/retreat";
+
+const ENQUIRY_WEBHOOK_URL =
+  process.env.NEXT_PUBLIC_N8N_WEBHOOK_URL ||
+  "https://automate.nirosha.org/webhook-test/muppro";
 
 const VISIT_PURPOSES = [
   "AC Cottage Weekend Stay",
@@ -34,6 +40,10 @@ export function PlanVisitSection() {
   const [customPurpose, setCustomPurpose] = useState("");
   const [preferredDates, setPreferredDates] = useState("");
   const [notes, setNotes] = useState("");
+  const [submitState, setSubmitState] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const { gsap } = getGsap();
@@ -76,10 +86,51 @@ export function PlanVisitSection() {
 
   const composedWhatsappMessage = messageLines.join("\n");
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const url = buildWhatsAppUrl(composedWhatsappMessage);
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (submitState === "submitting") return;
+
+    setSubmitState("submitting");
+    setErrorMessage("");
+
+    try {
+      const response = await fetch(ENQUIRY_WEBHOOK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: guestName.trim(),
+          phone: phone.trim(),
+          purpose: resolvedPurpose,
+          guests: guestsCount.trim(),
+          preferredDates: preferredDates.trim(),
+          notes: notes.trim(),
+          message: composedWhatsappMessage,
+          source: "muppra-bhukum-website",
+          submittedAt: new Date().toISOString(),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status})`);
+      }
+
+      setSubmitState("success");
+      setGuestName("");
+      setPhone("");
+      setGuestsCount("");
+      setCustomPurpose("");
+      setPreferredDates("");
+      setNotes("");
+    } catch (err) {
+      setSubmitState("error");
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Could not reach the enquiry webhook."
+      );
+    }
   };
 
   return (
@@ -156,9 +207,13 @@ export function PlanVisitSection() {
                     id="enquiry-name"
                     name="name"
                     type="text"
+                    required
                     autoComplete="name"
                     value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
+                    onChange={(e) => {
+                      setGuestName(e.target.value);
+                      if (submitState !== "idle") setSubmitState("idle");
+                    }}
                     placeholder="Full name"
                     className="mt-1.5 w-full rounded-xl border border-ink/15 bg-cream px-3.5 py-2.5 text-base text-ink placeholder:text-ink-secondary/55 transition-colors focus:border-forest focus:outline-none sm:text-sm"
                   />
@@ -175,9 +230,13 @@ export function PlanVisitSection() {
                     id="enquiry-phone"
                     name="phone"
                     type="tel"
+                    required
                     autoComplete="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (submitState !== "idle") setSubmitState("idle");
+                    }}
                     placeholder="+91 98XXX XXXXX"
                     className="mt-1.5 w-full rounded-xl border border-ink/15 bg-cream px-3.5 py-2.5 text-base text-ink placeholder:text-ink-secondary/55 transition-colors focus:border-forest focus:outline-none sm:text-sm"
                   />
@@ -291,18 +350,65 @@ export function PlanVisitSection() {
                 />
               </div>
 
-              {/* Submit via WhatsApp */}
+              {/* Submit via Webhook */}
               <div className="border-t border-ink/10 pt-5">
+                {submitState === "success" && (
+                  <div
+                    role="status"
+                    className="mb-4 flex items-start gap-2.5 rounded-xl border border-forest/20 bg-sage/35 px-4 py-3 text-xs leading-relaxed text-forest"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>
+                      Thank you! Your stay enquiry has been sent to Team
+                      MUPPRA. Our Bhukum desk will reach out shortly on
+                      WhatsApp or phone.
+                    </p>
+                  </div>
+                )}
+
+                {submitState === "error" && (
+                  <div
+                    role="alert"
+                    className="mb-4 rounded-xl border border-clay/30 bg-clay/10 px-4 py-3 text-xs leading-relaxed text-ink"
+                  >
+                    <p className="font-medium text-clay">
+                      Could not send automatically ({errorMessage}).
+                    </p>
+                    <p className="mt-1 text-ink-secondary">
+                      You can still send your filled enquiry directly via{" "}
+                      <a
+                        href={buildWhatsAppUrl(composedWhatsappMessage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-forest underline underline-offset-4"
+                      >
+                        WhatsApp
+                      </a>
+                      .
+                    </p>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="group flex w-full items-center justify-center gap-2 rounded-full bg-forest px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ivory transition-colors hover:bg-olive sm:px-6 sm:py-4 sm:text-xs sm:tracking-[0.18em]"
+                  disabled={submitState === "submitting"}
+                  className="group flex w-full items-center justify-center gap-2 rounded-full bg-forest px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ivory transition-colors hover:bg-olive disabled:cursor-not-allowed disabled:opacity-70 sm:px-6 sm:py-4 sm:text-xs sm:tracking-[0.18em]"
                 >
-                  <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                  <span className="sm:hidden">Enquire on WhatsApp</span>
-                  <span className="hidden sm:inline">
-                    Enquire About Your Stay on WhatsApp
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
+                  {submitState === "submitting" ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin sm:h-4 sm:w-4" />
+                      <span>Sending Enquiry...</span>
+                    </>
+                  ) : (
+                    <>
+                      <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                      <span className="sm:hidden">Enquire on WhatsApp</span>
+                      <span className="hidden sm:inline">
+                        Enquire About Your Stay on WhatsApp
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
+                    </>
+                  )}
                 </button>
                 <p className="mt-3 text-center text-[11px] text-ink-secondary">
                   Connects directly with Team MUPPRA on{" "}
