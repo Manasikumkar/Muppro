@@ -12,6 +12,7 @@ import { GallerySection } from "@/components/GallerySection";
 import { PlanVisitSection } from "@/components/PlanVisitSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
+import { WhatsAppBubble } from "@/components/WhatsAppBubble";
 
 export function RetreatPageClient() {
   useEffect(() => {
@@ -36,6 +37,7 @@ export function RetreatPageClient() {
         <ContactSection />
       </main>
       <Footer />
+      <WhatsAppBubble />
     </div>
   );
 }
